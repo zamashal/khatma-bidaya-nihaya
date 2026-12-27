@@ -145,9 +145,10 @@ function banner(){                            // شريط التثبيت: يظه
   const el=$('#inst');let until=0;try{until=+localStorage.getItem(HIDE)||0}catch{}
   const phone=iOS||/Android/i.test(navigator.userAgent);
   el.hidden=!$('#upd').hidden||window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
+  if(MOVED){el.hidden=!$('#upd').hidden;$('p',el).innerHTML='انتقل التطبيق<small>إلى رابط جديد</small>';$('#inst-go').textContent='انقل إنجازي';$('#inst-x').hidden=true;return}
   $('#inst-go').textContent=installEvt||!iOS?'تثبيت':'طريقة التثبيت';
 }
-$('#inst-go').onclick=()=>installEvt?acts.install():acts.help();
+$('#inst-go').onclick=()=>MOVED?acts.move():installEvt?acts.install():acts.help();
 $('#inst-x').onclick=()=>hideBanner(14);
 
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${cnt(p,'','','ليالٍ','ليلة')}، بمتوسط ${nAya(avgA(p))} ونحو ${nPg(avgP(p))}`}</small></span></label>`;
@@ -323,6 +324,9 @@ const whenForm=d=>`<fieldset class="when2"><legend>متى تقرؤها؟</legend
 const markForm=(name,c)=>`<label for="f-m">اسم الختمة</label><input id="f-m" maxlength="40" required value="${esc(name)}" placeholder="مثل: ختمة الفجر"><fieldset class="marks"><legend>العلامة</legend>${COLORS.map(([h,l],i)=>`<label style="--k:${h}"><input type="radio" name="mark" value="${i}" aria-label="${l}" ${i===c?'checked':''}>${ribbon}</label>`).join('')}</fieldset>`;
 const WRL='رقم الورد الذي ستقرؤه الآن', PGL='رقم الصفحة التي ستقرؤها الآن';
 const markOf=d=>({name:$('#f-m',d).value.trim()||'ختمة',color:+$('[name=mark]:checked',d).value});
+// الرابط الأول للتطبيق كان داخل مجلد بهذا الاسم، ثم انتقل إلى رابط مستقل
+const MOVED=/^\/khatma-bidaya-nihaya\//.test(location.pathname)&&/\.github\.io$/.test(location.hostname)?'https://khatmat.github.io/':'';
+const decode=t=>{const m=String(t).trim().match(/^KH[12]\.([A-Za-z0-9+/=\s]+)$/),n=load(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))))));if(!n)throw 0;return n};
 const encode=()=>'KH2.'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
 const acts={
   begin(){const p=+$('[name=plan]:checked',app).value;S.list.push(newK({name:KINDS[p].name,plan:p,day:p===FREE,start:tonight(p===FREE)}));S.cur=S.list[S.list.length-1].id;bind();save();go('home');navigator.storage?.persist?.().catch(()=>{})},
@@ -349,6 +353,10 @@ const acts={
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
+  move(){const u=MOVED+'#import='+encodeURIComponent(encode());ask(`<h2>انتقل التطبيق إلى رابط جديد</h2><p dir="ltr" style="text-align:center;font-weight:600">${new URL(MOVED).host}</p>
+    <p>${iOS?'على الآيفون: انسخ الرمز، ثم افتح الرابط الجديد وثبّت التطبيق منه، ثم اختر «استعادة نسخة محفوظة» والصقه.':'اضغط الزر فيُفتح الرابط الجديد ومعه إنجازك. ثم ثبّت التطبيق من هناك، واحذف القديم.'}</p>
+    ${iOS?`<button type="button" class="gold" data-act="mcopy">نسخ الرمز</button><a class="line btn" href="${MOVED}" target="_blank" rel="noopener">افتح الرابط الجديد</a>`:`<a class="gold btn" href="${esc(u)}" target="_blank" rel="noopener">انقل إنجازي وافتح الجديد</a><button type="button" class="line" data-act="mcopy">نسخ الرمز</button>`}
+    <button type="button" class="line" data-no>لاحقًا</button>`,()=>{});$('[data-act=mcopy]',dlg).onclick=()=>{dlg.close();acts.backup()}},
   async check(b){
     if(!navigator.onLine)return toast('لا يوجد اتصال بالإنترنت');
     b.disabled=true;b.textContent='يبحث…';const x=await update.check(true);b.disabled=false;b.textContent='البحث عن تحديث';
@@ -362,7 +370,7 @@ const acts={
   async install(){const e=installEvt;if(!e)return;installEvt=null;try{e.prompt();await e.userChoice}catch{}render()},
   async backup(){const c=encode();try{await navigator.clipboard.writeText(c);toast('نُسخ الرمز')}catch{ask(`<h2>رمز النسخة</h2><textarea id="f-c" rows="6" readonly dir="ltr">${esc(c)}</textarea><button class="gold">إغلاق</button>`,()=>{});$('#f-c').select()}},
   restore(){ask(`<h2>استعادة نسخة</h2><label for="f-c">الصق الرمز هنا. سيحل محل الإنجاز المسجل على هذا الهاتف.</label><textarea id="f-c" rows="5" dir="ltr" required></textarea><p id="f-e" class="soft"></p><button class="gold">استعادة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
-    try{const m=$('#f-c',d).value.trim().match(/^KH[12]\.([A-Za-z0-9+/=\s]+)$/),o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,'')))));const n=load(o);if(!n)throw 0;S=n;bind();save();tab='home';render();toast('استُعيد إنجازك')}
+    try{S=decode($('#f-c',d).value);bind();save();tab='home';render();toast('استُعيد إنجازك')}
     catch{$('#f-e',d).textContent='الرمز غير صحيح أو ناقص. انسخه كاملًا من بدايته KH2.';return false}})},
   reset(){const full=!current();ask(`<h2>${full?'ختمة جديدة':'إعادة الختمة من أولها'}</h2><p>${full?'يُحفظ ملخص هذه الختمة في «ختمات سابقة»، وتبدأ من أولها.':`${free()?`قرأت ${ar(pct())}٪ من القرآن.`:`أتممت ${ar(doneCount())} من ${cnt(K.plan,'','','أوراد','وردًا')}.`} يُحفظ ملخصها في «ختمات سابقة»، ويُمحى تقدمها وتبدأ من أولها.`}</p>${planPick(K.plan)}<button class="gold">إعادة الختمة</button><button type="button" class="line" data-no>إلغاء</button>`,d=>{
     const p=+$('[name=plan]:checked',d).value,e=lastRead(),q=sums();if(e)K.history.push({ay:q.ay,start:K.start,end:e,total:diff(e,K.start)+1,done:doneCount(),nights:q.nights,best:q.best,plan:K.plan});
@@ -371,7 +379,7 @@ const acts={
 };
 function go(t){if(tab==='help'&&t!=='help')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   tab=t;render();scrollTo(0,0)}
-addEventListener('hashchange',()=>{if(location.hash==='#install'&&tab!=='help'&&rd.hidden)acts.help()});
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#import='))return location.reload();if(location.hash==='#install'&&tab!=='help'&&rd.hidden)acts.help()});
 app.addEventListener('change',e=>{if(e.target.name==='plan'&&!K.start){K.plan=+e.target.value;K.day=free();$('#s-m').innerHTML=mihrab();$('#s-h').innerHTML=hadith(K.plan);$('#s-i').textContent=intro();$('#s-b').textContent=beginT()}});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.dataset.goto!==undefined)openReader(1,Math.max(1,Math.min(604,Math.round(+$('#g-p').value))))});
 app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b)});
@@ -519,7 +527,7 @@ let shown=tonight();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!rd.hidden)wake(true);else if(tonight()!==shown){shown=tonight();render()}});
 
 /* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
-const VERSION=9, UPDATED='khatma-updated';
+const VERSION=10, UPDATED='khatma-updated';
 const update={
   reg:null, busy:false, last:0,
   watch(reg){
@@ -590,6 +598,13 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
 (async()=>{
   try{const r=await fetch('data/pages.json');if(!r.ok)throw 0;parsePages(await r.json())}
   catch{app.innerHTML='<div class="start"><h1>ختمة البداية والنهاية</h1><p>تعذّر تحميل المصحف. اتصل بالإنترنت أول مرة ثم أعد المحاولة.</p><button class="gold" onclick="location.reload()">أعد المحاولة</button></div>';return}
+  if(MOVED&&!S.list.length&&navigator.onLine)return location.replace(MOVED+(location.hash==='#install'?'#install':''));
   if(location.hash==='#install')tab='help';
+  const imp=location.hash.match(/^#import=(.+)$/);
+  if(imp)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   render();offline.start();
+  if(imp)try{
+    const n=decode(decodeURIComponent(imp[1])),x=n.list.length;
+    ask(`<h2>نقل إنجازك</h2><p>${n.list.map(k=>`${esc(k.name)}: ${using(k,()=>free()?ar(pct())+'٪':`${ar(doneCount())} من ${ar(k.plan)}`)}`).join('<br>')}</p>${S.list.length?'<p class="soft">سيحل محل الإنجاز المسجل هنا الآن.</p>':''}<button class="gold">${x>1?'انقل الختمات':'انقل الختمة'}</button><button type="button" class="line" data-no>إلغاء</button>`,()=>{S=n;bind();save();tab='home';render();scrollTo(0,0);toast('نُقل إنجازك كاملًا');navigator.storage?.persist?.().catch(()=>{})});
+  }catch{toast('تعذّر نقل الإنجاز من الرابط. استعمل نسخ الرمز ثم الاستعادة')}
 })();

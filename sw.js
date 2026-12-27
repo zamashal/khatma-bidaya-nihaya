@@ -1,5 +1,5 @@
 /* يحفظ التطبيق كاملًا على الهاتف. غيّر SHELL عند نشر نسخة جديدة. */
-const SHELL='shell-9',MUSHAF='mushaf-v2';
+const SHELL='shell-10',MUSHAF='mushaf-v2';
 const FILES=['./','index.html','style.css','nights.js','app.js','data/pages.json','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','f/sura.woff2','f/amiri-arabic-400-normal.woff2','f/amiri-arabic-700-normal.woff2','f/ibm-plex-sans-arabic-arabic-400-normal.woff2','f/ibm-plex-sans-arabic-arabic-600-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(async()=>{
   // النسخ الأقدم من ٩ ليس فيها زر تحديث، فتُستبدل مباشرة. وما بعدها ينتظر ضغط المستخدم على «تحديث»

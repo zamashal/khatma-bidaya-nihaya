@@ -216,3 +216,5 @@ button:disabled{opacity:.5;cursor:default}
 #upd{grid-template-columns:1fr auto 40px;background:var(--gold);padding-inline:16px 4px}
 #upd small,#upd-x{color:#4a3500}
 #upd:not([hidden])~#app{padding-top:18px}
+.btn{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit}
+.gold.btn{color:var(--on-gold)}
