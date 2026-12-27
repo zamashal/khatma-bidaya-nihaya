@@ -136,7 +136,19 @@ function mihrab(all){                         // نجمة لكل ورد: تمت�
 const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!K.start||tab==='stats')render()});
+// كروم يطلق هذا الحدث بعد لمسة ونحو ٣٠ ثانية من التصفح؛ نمنع إشعاره ونعرض زر «تثبيت» في الشريط العلوي بدلًا منه
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;banner();if(tab==='help')render()});
+addEventListener('appinstalled',()=>{installEvt=null;hideBanner(3650);if(tab==='help')render();toast('ثُبّت التطبيق. افتحه من الشاشة الرئيسية')});
+const HIDE='khatma-install-hide';
+const hideBanner=days=>{try{localStorage.setItem(HIDE,Date.now()+days*864e5)}catch{}$('#inst').hidden=true};
+function banner(){                            // شريط التثبيت: يظهر من أول زيارة، ولا يظهر في التطبيق المثبّت
+  const el=$('#inst');let until=0;try{until=+localStorage.getItem(HIDE)||0}catch{}
+  const phone=iOS||/Android/i.test(navigator.userAgent);
+  el.hidden=window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
+  $('#inst-go').textContent=installEvt||!iOS?'تثبيت':'طريقة التثبيت';
+}
+$('#inst-go').onclick=()=>installEvt?acts.install():acts.help();
+$('#inst-x').onclick=()=>hideBanner(14);
 
 const planCard=(p,on)=>`<label class="card"><input type="radio" name="plan" value="${p}" ${on?'checked':''}><span><b>${KINDS[p].name}</b><small>${p===FREE?'من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${cnt(p,'','','ليالٍ','ليلة')}، بمتوسط ${nAya(avgA(p))} ونحو ${nPg(avgP(p))}`}</small></span></label>`;
 const planPick=on=>`<fieldset><legend>نوع الختمة</legend>${ORDER.map(p=>planCard(p,p===on)).join('')}</fieldset>`;
@@ -239,6 +251,7 @@ function viewDone(){
   ${K.history.length?`<section class="sec"><h2>ختمات سابقة</h2>${histV()}</section>`:''}`;
 }
 function render(){
+  banner();
   $('#tabs').hidden=!K.start;document.body.style.setProperty('--k',COLORS[K.color][0]);
   if(tab==='help'){$('#tabs').hidden=!K.start;app.innerHTML=viewHelp();for(const b of $('#tabs').children)b.removeAttribute('aria-current');offline.draw();return}
   if(!K.start){app.innerHTML=viewStart();return}
@@ -273,7 +286,7 @@ function viewHelp(){
   <div class="os" role="group" aria-label="نوع الهاتف">${[['ios','آيفون'],['android','أندرويد']].map(([k,l])=>`<button data-act="os" data-os="${k}" aria-pressed="${helpOS===k}">${l}</button>`).join('')}</div>
   ${here&&!standalone()?`<p class="soft">تعرّفنا على هاتفك، وهذه خطواته.</p>`:''}
   ${inApp&&here?`<div class="note"><p>فتحتَ الرابط من داخل تطبيق آخر، والتثبيت لا يتم منه. انسخ الرابط وافتحه في ${helpOS==='ios'?'سفاري':'كروم'}.</p><button class="link" data-act="copy">نسخ الرابط</button></div>`:''}
-  ${installEvt&&helpOS==='android'&&!standalone()?`<button class="gold" data-act="install">ثبّته الآن بضغطة</button><p class="soft" style="margin:10px 0">فإن لم ينجح فاتبع الخطوات:</p>`:''}
+  ${installEvt&&helpOS==='android'&&!standalone()?`<button class="gold" data-act="install">ثبّته الآن بضغطة</button><p class="soft" style="margin:10px 0">فإن لم ينجح فاتبع الخطوات:</p>`:here&&helpOS==='android'&&!standalone()&&!inApp?`<p class="note">ابقَ هنا نحو نصف دقيقة، فقد يظهر زر للتثبيت بضغطة واحدة. أو ثبّته الآن بهذه الخطوات:</p>`:''}
   ${b.map(([t,l],i)=>i?`<details><summary>${t}</summary>${steps(l)}</details>`:`<h2 class="br">${t}</h2>${steps(l)}`).join('')}
   <section class="sec"><h2>تنبيهات</h2>${helpOS==='ios'
     ?`<p>ابدأ ختمتك من داخل التطبيق المثبّت، لأن الآيفون يحفظ إنجازه منفصلًا عن سفاري. وإن بدأت في سفاري فانقل إنجازك من «إنجازي» بنسخ الرمز ثم استعادته داخل التطبيق.</p><p>حذف الأيقونة من الشاشة الرئيسية يحذف الإنجاز معها، فانسخ الرمز قبل ذلك.</p>`
@@ -522,5 +535,9 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
   try{const r=await fetch('data/pages.json');if(!r.ok)throw 0;parsePages(await r.json())}
   catch{app.innerHTML='<div class="start"><h1>ختمة البداية والنهاية</h1><p>تعذّر تحميل المصحف. اتصل بالإنترنت أول مرة ثم أعد المحاولة.</p><button class="gold" onclick="location.reload()">أعد المحاولة</button></div>';return}
   if(location.hash==='#install')tab='help';
+  if('serviceWorker'in navigator){                  // عند وصول نسخة جديدة تُفتح مباشرة، ما لم تكن في القراءة
+    let had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&rd.hidden&&!dlg.open)location.reload();had=true});
+  }
   render();offline.start();
 })();
