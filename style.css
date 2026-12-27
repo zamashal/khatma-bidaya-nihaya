@@ -205,3 +205,11 @@ button:disabled{opacity:.5;cursor:default}
 #inst:not([hidden])~#app{padding-top:18px}
 .os~.gold{margin-top:12px}
 .steps .en{color:var(--ink)}
+
+/* عداد الآيات أثناء القراءة */
+.nums{display:flex;align-items:center;gap:20px}
+.num{display:grid;justify-items:center;line-height:1.15}
+.num b{font:700 28px/1 Amiri,serif;color:var(--kk);font-variant-numeric:tabular-nums}
+.num small,.to{display:block;font-size:13px;opacity:.8;margin-top:3px}
+#r-foot .back{width:auto;min-height:46px;padding:6px 14px;font-size:14px;line-height:1.4;border-color:color-mix(in srgb,var(--pi) 35%,transparent)}
+.nums{gap:16px}.num small{white-space:nowrap}

@@ -194,7 +194,7 @@ function viewFree(){
   return`<div class="top"><h1>${APP}</h1><p class="soft">${esc(laylaD(t))}</p></div>${chips()}
   <section class="hero"><div><p>${i?'تتابع من صفحة':'تبدأ من صفحة'}</p><span class="n ${pg>99?'s':''}">${ar(pg)}</span><p class="soft">من ${nPg(604)}</p></div>
   <button class="mihrab" data-act="table" aria-label="نجمة لكل جزء أتممته، افتح الفهرس">${mihrab()}</button></section>
-  <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(k)}</dd></div></dl><p class="soft">الجزء ${ar(juzOf(k))}، وقرأت ${nAya(i)} من ${ar(6236)} (${ar(pct())}٪)</p>
+  <section class="wird"><dl><div><dt>موضعك</dt><dd>${nameOf(k)}</dd></div></dl><p class="soft">الجزء ${ar(juzOf(k))}، وقرأت ${nAya(i)} من ${ar(6236)} (${ar(pct())}٪)${K.log[t]?`، منها ${ar(K.log[t])} ${W().now}`:''}</p>
   <div class="pos"><div class="bar"><i style="width:${i/6236*100}%"></i></div></div>
   <div class="go"><button class="gold" data-act="read" data-n="1">${i?'تابع القراءة':'اقرأ'}</button><button class="line" data-act="page">حدّد موضعي برقم الصفحة</button></div></section>
   <section class="pace">${got&&days>=3?`<h2>${nAya(Math.round(rate))} ${W().one}</h2><p class="soft">هذا متوسط قراءتك منذ بدأت، ولا موعد لهذه الختمة.</p><dl class="when"><div><dt>الختم بهذه الوتيرة</dt><dd>${laylaD(add(t,Math.ceil((6236-i)/rate)))}</dd></div><div><dt>${K.day?'أيام القراءة':'ليالي القراءة'}</dt><dd>${ar(Object.keys(K.log).length)} من ${ar(days)}</dd></div></dl>`
@@ -407,11 +407,19 @@ function closeReader(back){
   render();
 }
 addEventListener('popstate',()=>closeReader(true));
+// أقل مكث يُحسب قراءة: بحسب كلمات الورد في الصفحة، فالصفحة القصيرة لا يُنتظر فيها كالكاملة
+function dwell(p){
+  const set=new Set(PL()[R.n-1].ay);let w=0;
+  for(const l of PAGES[p-1].l)if(Array.isArray(l))for(const[k,g]of l){const[a,b]=k.split(':');if(set.has(a*1000+ +b))w+=g.split(' ').length}
+  return Math.max(1500,Math.min(8000,w*120));
+}
+// كم صفحة بين موضع القارئ المسجّل والصفحة المفتوحة (موجب: سبق موضعه)
+const gap=()=>{const ay=PL()[R.n-1].ay,c=posOf(R.n);return isDone(R.n)?0:R.i-R.list.indexOf(ayPage.get(ay[c])[1])};
 function show(i){
   const old=R.i,now=Date.now();
   if(i===old)return;
   // قلب الصفحة إلى التالية بعد مكث يسجل ما خُتم من آيات الصفحة السابقة
-  if(old>=0&&i===old+1&&now-R.since>8000&&!isDone(R.n)){
+  if(old>=0&&i===old+1&&now-R.since>dwell(R.list[old])&&!isDone(R.n)){
     const p=R.list[old],ay=PL()[R.n-1].ay,c=posOf(R.n);let e=c;
     while(e<ay.length&&ayPage.get(ay[e])[1]<=p)e++;
     if(e>c&&e<ay.length&&ayPage.get(ay[c])[1]>=p){setPos(R.n,e)}
@@ -461,9 +469,13 @@ function foot(){
   $('#r-bar').style.width=c/L*100+'%';
   const f=ay.find(k=>{const r=ayPage.get(k);return r[0]<=p&&r[1]>=p});
   $('#r-title').textContent=`سورة ${SURAHS[(f/1000|0)-1]}، صفحة ${ar(R.i+1)} من ${ar(R.list.length)}`;
-  if(R.sel)rf.innerHTML=`<p>${nameOf(R.sel)}</p><span class="acts">${S.list.length>1?'<button class="line" data-r="other">ختمة أخرى</button>':''}<button class="gold" data-r="here">${ribbon}ضع العلامة</button></span>`;
-  else if(isDone(n))rf.innerHTML=`<p class="who">${ribbon}<span>${esc(K.name)}<small>${free()?'أتممت الختمة':`أتممت الورد ${ar(n)}`}</small></span></p>${last&&current()?`<button class="gold" data-r="next">الورد ${ar(current())}</button>`:''}`;
-  else rf.innerHTML=`<p class="who">${ribbon}<span>${esc(K.name)}<small>${free()?`قرأت ${ar(pct())}٪${c?`، وقفت عند ${nameOf(ay[c-1])}`:''}`:`الورد ${ar(n)}: ${c?`قرأت ${ar(c)} من ${nAya(L)}`:nAya(L)}`}</small></span></p>${last?`<button class="gold" data-r="done">${free()?'أتممتُ الختمة':'أتممتُ الورد'}</button>`:''}`;
+  const num=(v,l)=>`<span class="num"><b>${ar(v)}</b><small>${l}</small></span>`, g=gap(), today=K.log[tonight()]||0;
+  const who=`<p class="who" title="${esc(K.name)}">${ribbon}</p>`;
+  if(R.sel){const x=ay.indexOf(R.sel)+1;
+    rf.innerHTML=`<p>${nameOf(R.sel)}<small class="to">${free()?`المجموع حتى هنا ${ar(x)}`:`حتى هنا ${ar(x)}، ويبقى ${ar(L-x)}`}</small></p><span class="acts">${S.list.length>1?'<button class="line" data-r="other">ختمة أخرى</button>':''}<button class="gold" data-r="here">${ribbon}ضع العلامة</button></span>`}
+  else if(isDone(n))rf.innerHTML=`<p class="who">${ribbon}<span>${esc(K.name)}<small>${free()?'أتممت الختمة':`أتممت الورد ${ar(n)}، ${nAya(L)}`}</small></span></p>${last&&current()?`<button class="gold" data-r="next">الورد ${ar(current())}</button>`:''}`;
+  else if(g>10)rf.innerHTML=`<p>تتصفح دون احتساب<small class="to">موضعك صفحة ${ar(ayPage.get(ay[c])[0])}</small></p><button class="line back" data-r="back">ارجع إلى موضعي</button>`;
+  else rf.innerHTML=`<div class="nums" role="status">${who}${free()?num(today,'آيات '+W().now)+num(c,'المجموع'):num(c,'آيات مقروءة')+num(L-c,'متبقية')}</div>${last?`<button class="gold" data-r="done">${free()?'أتممتُ الختمة':'أتممتُ الورد'}</button>`:g>0?'<button class="line back" data-r="upto">احسب ما قبلها</button>':''}`;
 }
 let scT;
 rp.addEventListener('scroll',()=>{clearTimeout(scT);scT=setTimeout(()=>{if(rd.hidden)return;show(Math.max(0,Math.min(R.list.length-1,Math.round(Math.abs(rp.scrollLeft)/rp.clientWidth))))},90)},{passive:true});
@@ -477,6 +489,9 @@ rf.addEventListener('click',e=>{
   if(a==='here'){const n=R.n,u=undoable(),i=PL()[n-1].ay.indexOf(R.sel)+1;R.sel=0;setPos(n,i);
     if(isDone(n)){closeReader();if(current())toast(`سُجّل إتمام الورد ${ar(n)}`,u)}
     else{marks();foot();toast(`وُضعت علامة «${K.name}»`,()=>{u();marks();foot()})}}
+  if(a==='upto'){const n=R.n,ay=PL()[n-1].ay,p=R.list[R.i],u=undoable();let e=posOf(n);while(e<ay.length&&ayPage.get(ay[e])[1]<p)e++;
+    setPos(n,e);marks();foot();toast('حُسب ما قبل هذه الصفحة',()=>{u();marks();foot()})}
+  if(a==='back'){const j=R.list.indexOf(ayPage.get(PL()[R.n-1].ay[posOf(R.n)])[0]);rp.style.scrollBehavior='auto';rp.children[j].scrollIntoView({inline:'center',block:'nearest'})}
   if(a==='other')placeOther(R.sel);
   if(a==='done'){const n=R.n;closeReader();finish(n)}
   if(a==='next'){const n=current();rp.innerHTML='';openReader(n)}
