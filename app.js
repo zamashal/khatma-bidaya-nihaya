@@ -144,7 +144,7 @@ const hideBanner=days=>{try{localStorage.setItem(HIDE,Date.now()+days*864e5)}cat
 function banner(){                            // شريط التثبيت: يظهر من أول زيارة، ولا يظهر في التطبيق المثبّت
   const el=$('#inst');let until=0;try{until=+localStorage.getItem(HIDE)||0}catch{}
   const phone=iOS||/Android/i.test(navigator.userAgent);
-  el.hidden=window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
+  el.hidden=!$('#upd').hidden||window.top!==window||standalone()||tab==='help'||Date.now()<until||!(phone||installEvt);
   $('#inst-go').textContent=installEvt||!iOS?'تثبيت':'طريقة التثبيت';
 }
 $('#inst-go').onclick=()=>installEvt?acts.install():acts.help();
@@ -236,6 +236,7 @@ function viewStats(){
   ${K.history.length?`<section class="sec"><h2>ختمات سابقة</h2>${histV()}</section>`:''}
   <section class="sec"><h2>العمل دون نت</h2><div id="net" class="net" style="margin:0"></div><button class="line" data-act="help">طريقة التثبيت على الهاتف</button></section>
   <section class="sec"><h2>نسخة احتياطية</h2><p class="soft">إنجازك في كل الختمات محفوظ على هذا الهاتف وحده. انسخ الرمز واحفظه إن أردت نقله إلى هاتف آخر.</p><div class="two"><button class="line" data-act="backup">نسخ الرمز</button><button class="line" data-act="restore">استعادة</button></div></section>
+  ${offline.on?`<section class="sec"><h2>التحديثات</h2><p class="soft">النسخة ${ar(VERSION)}. يظهر إشعار أعلى التطبيق عند صدور نسخة جديدة وأنت متصل بالإنترنت.</p><button class="line" data-act="check">البحث عن تحديث</button></section>`:''}
   <section class="sec"><h2>هذه الختمة</h2><p class="soft">${free()?'ختمة حرة من الفاتحة إلى الناس، بلا عدد محدد ولا موعد':`${KINDS[K.plan].name}: ${cnt(K.plan,'','','أوراد','وردًا')}، بمتوسط ${nAya(avgA(K.plan))} في الورد`}</p><div class="mid">${hadith(K.plan)}</div><button class="line" data-act="edit">تغيير الاسم والعلامة والوقت</button><button class="line" data-act="reset">إعادة الختمة من أولها</button><button class="line red" data-act="del">حذف الختمة</button></section>`;
 }
 const histV=()=>K.history.slice().reverse().map(h=>`<div class="hist"><span>${dateD(h.start)}${h.done<h.plan?' <span class="soft">لم تكتمل</span>':''}</span><b>${h.done<h.plan?h.plan===FREE?ar(Math.floor(h.ay/6236*100))+'٪':`${ar(h.done)} من ${ar(h.plan)}`:nLay(h.total)}</b></div>`).join('');
@@ -348,6 +349,10 @@ const acts={
     const u=undoable();setPos(1,posAtPage(Math.round(+$('#f-n',d).value)));render();toast('سُجّل موضعك',u)})},
   help(){tab='help';try{history.replaceState(null,'','#install')}catch{}render();scrollTo(0,0)},
   back(){go('home')},
+  async check(b){
+    if(!navigator.onLine)return toast('لا يوجد اتصال بالإنترنت');
+    b.disabled=true;b.textContent='يبحث…';const x=await update.check(true);b.disabled=false;b.textContent='البحث عن تحديث';
+    if(x==='latest')toast('لديك أحدث نسخة');else if(x==='new'){if(update.reg.waiting)update.show();toast('وُجد تحديث، ويظهر زره أعلى التطبيق بعد لحظات')}else toast('تعذّر البحث الآن. حاول بعد قليل')},
   os(b){helpOS=b.dataset.os;render()},
   async copy(){const u=location.href.split('#')[0]+'#install';try{await navigator.clipboard.writeText(u);toast('نُسخ الرابط')}catch{ask(`<h2>الرابط</h2><input id="f-c" readonly dir="ltr" value="${esc(u)}"><button class="gold">إغلاق</button>`,()=>{});$('#f-c').select()}},
   finish(b){finish(+b.dataset.n)},
@@ -513,6 +518,41 @@ async function wake(on){try{if(on&&!lock){lock=await navigator.wakeLock.request(
 let shown=tonight();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!rd.hidden)wake(true);else if(tonight()!==shown){shown=tonight();render()}});
 
+/* ---------- التحديثات: تُحمَّل النسخة الجديدة في الخلفية وتنتظر إذن المستخدم ---------- */
+const VERSION=9, UPDATED='khatma-updated';
+const update={
+  reg:null, busy:false, last:0,
+  watch(reg){
+    this.reg=reg;this.last=Date.now();let had=!!navigator.serviceWorker.controller;
+    const ready=w=>{if(w&&w.state==='installed'&&navigator.serviceWorker.controller)this.show()};
+    ready(reg.waiting);
+    const follow=w=>w&&w.addEventListener('statechange',()=>ready(w));
+    follow(reg.installing);reg.addEventListener('updatefound',()=>follow(reg.installing));
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&(this.busy||(rd.hidden&&!dlg.open)))location.reload();had=true});
+  },
+  async check(force){                          // عند العودة إلى التطبيق أو عودة الاتصال، مرة كل نصف ساعة على الأكثر
+    if(!this.reg||!navigator.onLine||(!force&&Date.now()-this.last<18e5))return;
+    this.last=Date.now();try{await this.reg.update()}catch{return'fail'}
+    return this.reg.installing||this.reg.waiting?'new':'latest';
+  },
+  async show(){
+    let news='';try{const r=await fetch('news.json',{cache:'no-store'});if(r.ok)news=String((await r.json()).text||'').slice(0,140)}catch{}
+    $('#upd-t').textContent=news||'تحسينات وإصلاحات';$('#upd').hidden=false;banner();
+  },
+  apply(){
+    const w=this.reg?.waiting;$('#upd-go').disabled=true;$('#upd-go').textContent='يُحدَّث…';this.busy=true;
+    try{localStorage.setItem(UPDATED,'1')}catch{}
+    if(!w)return location.reload();
+    w.postMessage('activate');setTimeout(()=>location.reload(),6000);
+  }
+};
+$('#upd-go').onclick=()=>update.apply();
+$('#upd-x').onclick=()=>{$('#upd').hidden=true;banner()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update.check()});
+addEventListener('online',()=>update.check());
+setInterval(()=>{if(!document.hidden)update.check()},36e5);
+try{if(localStorage.getItem(UPDATED)){localStorage.removeItem(UPDATED);setTimeout(()=>toast('حُدّث التطبيق، وإنجازك محفوظ كما هو'),600)}}catch{}
+
 /* ---------- حفظ المصحف للعمل دون نت ---------- */
 const offline={
   on:'serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window, have:0, state:'',
@@ -528,7 +568,7 @@ const offline={
   },
   async start(){
     if(!this.on)return;
-    try{await navigator.serviceWorker.register('sw.js')}catch{this.on=false;return this.draw()}
+    try{update.watch(await navigator.serviceWorker.register('sw.js'))}catch{this.on=false;return this.draw()}
     try{const c=await caches.open(CACHE);this.have=(await c.keys()).length}catch{this.on=false;return this.draw()}
     if(this.have>=604)return this.draw();
     if(iOS&&!standalone()){this.state='ios';return this.draw()}
@@ -551,9 +591,5 @@ addEventListener('online',()=>{if(offline.on&&offline.state==='wait'&&!navigator
   try{const r=await fetch('data/pages.json');if(!r.ok)throw 0;parsePages(await r.json())}
   catch{app.innerHTML='<div class="start"><h1>ختمة البداية والنهاية</h1><p>تعذّر تحميل المصحف. اتصل بالإنترنت أول مرة ثم أعد المحاولة.</p><button class="gold" onclick="location.reload()">أعد المحاولة</button></div>';return}
   if(location.hash==='#install')tab='help';
-  if('serviceWorker'in navigator){                  // عند وصول نسخة جديدة تُفتح مباشرة، ما لم تكن في القراءة
-    let had=!!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&rd.hidden&&!dlg.open)location.reload();had=true});
-  }
   render();offline.start();
 })();
