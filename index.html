@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ختمة البداية والنهاية</title>
+<meta name="claude:search" content="تطبيق لتقسيم ختمة القرآن الكريم على 57 أو 30 أو 6 ليالٍ (ختمة القانتين، والقانتين المخلصين، والمقنطرين)، يقرأ فيها المستخدم كل ليلة من بداية المصحف ومن نهايته حتى يلتقي الطرفان. يعرض الورد بصفحات مصحف المدينة، ويتابع أكثر من ختمة لكل منها علامة ملونة، ويبين التقدم أو التأخر. وفيه ختمة حرة بلا موعد، وصفحة لتثبيته على الآيفون والأندرويد. خلفية خضراء داكنة ومحراب من النجوم. Quran khatma tracker, tahajjud reading plan, multiple bookmarks.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ختمة البداية والنهاية">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="star" viewBox="-12 -12 24 24"><path d="M0-11 3.2-7.8H7.8V-3.2L11 0 7.8 3.2V7.8H3.2L0 11-3.2 7.8H-7.8V3.2L-11 0-7.8-3.2V-7.8H-3.2Z"/></symbol></svg>
+
+<main id="app"><p class="wait">ختمة البداية والنهاية</p></main>
+
+<nav id="tabs" hidden>
+  <button data-tab="home">الورد</button>
+  <button data-tab="table">الجدول</button>
+  <button data-tab="stats">إنجازي</button>
+</nav>
+
+<section id="reader" hidden aria-label="المصحف">
+  <header>
+    <button id="r-close" aria-label="إغلاق المصحف"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <p id="r-title"></p>
+    <button id="r-paper" aria-label="تبديل لون الصفحة"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" style="fill:currentColor"/></svg></button>
+  </header>
+  <div id="r-pages" tabindex="0"></div>
+  <footer>
+    <div class="bar"><i id="r-bar"></i></div>
+    <div id="r-foot"></div>
+  </footer>
+</section>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="nights.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
