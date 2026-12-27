@@ -203,3 +203,5 @@ button:disabled{opacity:.5;cursor:default}
 #inst-x{padding:0;color:#3d5a4c}
 #inst-x svg{width:20px;height:20px;vertical-align:middle}
 #inst:not([hidden])~#app{padding-top:18px}
+.os~.gold{margin-top:12px}
+.steps .en{color:var(--ink)}

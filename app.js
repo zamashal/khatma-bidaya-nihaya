@@ -268,6 +268,7 @@ const ICON={
   toggle:'<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="17" cy="12" r="3" fill="currentColor"/>',
   dots:'<path stroke-width="3.500" d="M12 5v.01M12 12v.01M12 19v.01"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  install:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7m-3-3 3 3 3-3"/>',
   save:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',
   plane:'<path d="M12 2c1 0 1.500 1.500 1.500 3v4l7.500 4.500v2l-7.500-2.300v4.300l2.500 2v1.500L12 20l-4 1v-1.500l2.500-2v-4.300L3 15.500v-2L10.500 9V5c0-1.500.5-3 1.500-3Z"/>'};
 const UA=navigator.userAgent, inApp=/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Twitter|; wv\)/i.test(UA), samsung=/SamsungBrowser/i.test(UA), android=/Android/i.test(UA);
@@ -276,7 +277,7 @@ const en=t=>`<bdi class="en" dir="ltr">${t}</bdi>`;
 const LAST=[['save','افتح التطبيق من أيقونته الجديدة <strong>وأنت متصل بالإنترنت</strong>، وانتظر حتى يكتمل حفظ المصحف (نحو ٣٤ ميغابايت).'],['plane','فعّل وضع الطيران وافتح التطبيق للتأكد. إن ظهرت لك صفحات المصحف فقد تم التثبيت.']];
 const STEPS={
   ios:[['المتصفح سفاري',[['share',`اضغط زر المشاركة أسفل الشاشة. فإن لم تجده فاضغط النقاط الثلاث ⋯ ثم «مشاركة» ${en('Share')}.`],['add',`مرّر القائمة واختر «إضافة إلى الشاشة الرئيسية» ${en('Add to Home Screen')}.`],['toggle',`إن ظهر خيار «فتح كتطبيق ويب» ${en('Open as Web App')} فاتركه مفعّلًا، ثم اضغط «إضافة» ${en('Add')}.`],...LAST]]],
-  android:[['المتصفح كروم',[['dots',`اضغط النقاط الثلاث أعلى الشاشة.`],['add',`اختر «إضافة إلى الشاشة الرئيسية» ${en('Add to Home screen')} ثم «تثبيت» ${en('Install')}.`],...LAST]],
+  android:[['المتصفح كروم',[['dots',`اضغط النقاط الثلاث أعلى الشاشة.`],['add',`اختر «التثبيت وإنشاء اختصار» ${en('Install and create shortcut')}. وفي الإصدارات الأقدم من كروم اسمه «إضافة إلى الشاشة الرئيسية» ${en('Add to Home screen')}.`],['install',`اختر «تثبيت» ${en('Install')}، ولا تختر ${en('Create shortcut')}، لأن الاختصار يفتح داخل المتصفح.`],...LAST]],
     ['متصفح سامسونج',[['menu','اضغط زر القائمة أسفل الشاشة.'],['add',`اختر «إضافة الصفحة إلى» ${en('Add page to')} ثم «الشاشة الرئيسية» ${en('Home screen')}.`],...LAST]]]};
 function viewHelp(){
   const here=helpOS==='ios'?iOS:android,b=STEPS[helpOS].slice();if(samsung)b.reverse();
