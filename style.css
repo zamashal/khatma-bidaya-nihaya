@@ -2,7 +2,7 @@
 @font-face{font-family:Amiri;font-weight:700;src:url(f/amiri-arabic-700-normal.woff2);font-display:swap}
 @font-face{font-family:Plex;font-weight:400;src:url(f/ibm-plex-sans-arabic-arabic-400-normal.woff2);font-display:swap}
 @font-face{font-family:Plex;font-weight:600;src:url(f/ibm-plex-sans-arabic-arabic-600-normal.woff2);font-display:swap}
-@font-face{font-family:Sura;src:url(f/sura.woff2);font-display:block}
+@font-face{font-family:Sura;src:url(f/QPC1BSML.ttf);font-display:block}
 
 :root{color-scheme:dark;--bg:#0b2a20;--deep:#071d16;--field:#123b2d;--line:#24523f;--ink:#f5eedd;--soft:#b4c6b8;--gold:#e0b85c;--k:#e0b85c;--on-gold:#1d1503;
   --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
@@ -99,7 +99,7 @@ dialog input:not([type=radio]),dialog textarea{background:var(--deep);border:1px
 /* المصحف */
 #reader{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr) auto;--pg:#081d16;--pi:#f3ead5;--pc:#e0b85c;background:var(--pg);color:var(--pi);padding-top:var(--st)}
 #reader.paper{--pg:#fcf7e9;--pi:#17130b;--pc:#8a5f0c;color-scheme:light}
-#reader header{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;height:48px;font-size:14px}
+#reader header{display:grid;grid-template-columns:48px 1fr 44px 48px;align-items:center;text-align:center;height:48px;font-size:14px}
 #reader header p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #reader header svg{width:24px;height:24px;vertical-align:middle}
 #r-pages{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;outline:0}
@@ -113,7 +113,9 @@ dialog input:not([type=radio]),dialog textarea{background:var(--deep);border:1px
 .ln .rd{opacity:.62}
 .ln .sel{color:var(--pc);opacity:1}
 .hd{position:relative;font-family:Sura;color:var(--pc);height:var(--lh);display:grid;place-items:center}
-.hd span{grid-area:1/1;line-height:1}
+.hd span{grid-area:1/1;line-height:1;transform:translateY(.103em)}      /* توسيط الرسم نفسه لا صندوق الخط: مركز الصندوق ٢٩١، والاسم ٣٩٦، والإطار ٢٤٤، والبسملة ٣١٧ */
+.hd .fr{transform:translateY(-.046em)}
+.bs span{transform:translateY(.055em)}.bs.b3 span{transform:translateY(-.105em)}
 .bs{font-family:Sura;height:var(--lh);display:grid;place-items:center;line-height:1}
 .pn{font:400 16px Amiri,serif;height:26px;opacity:.75}
 .ld{margin:auto;opacity:.7;text-align:center}
@@ -164,7 +166,7 @@ summary{color:var(--gold);min-height:44px;line-height:44px;cursor:pointer}
 .ln .mk{position:relative;opacity:1;color:var(--m)}
 .paper .ln .mk{color:color-mix(in srgb,var(--m) 55%,#2b1c00)}
 .ln .mk::after{content:'';position:absolute;top:calc(50% - 1.02em);inset-inline-end:.3em;width:.34em;height:.5em;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
-.chips [data-act=add]{position:sticky;inset-inline-end:0;background:var(--bg);color:var(--gold)}
+.chips [data-act=add]{position:sticky;inset-inline-end:0;box-shadow:0 0 0 20px var(--bg);clip-path:inset(0 0 0 -20px);background:var(--bg);color:var(--gold)}
 .chips+.done{margin-top:18px}
 .start p,.done p{text-wrap:balance}
 button:disabled{opacity:.5;cursor:default}
@@ -218,3 +220,22 @@ button:disabled{opacity:.5;cursor:default}
 #upd:not([hidden])~#app{padding-top:18px}
 .btn{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit}
 .gold.btn{color:var(--on-gold)}
+#r-flag{opacity:.6;padding:0}#reader header #r-flag svg{width:20px;height:20px}
+.small{font-size:14px}
+dialog .card{padding:6px 16px;min-height:46px}
+
+body{overflow-wrap:anywhere}
+body::before{content:'';position:fixed;inset:0 0 auto;height:var(--st);background:var(--bg);z-index:2}
+.chips button span{max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.start .net{text-align:center}
+
+.goal .gf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.goal .gf label{display:block;margin:0}
+.goal .gf input{display:block;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;margin-top:6px;font-size:22px;text-align:center}
+.goal .gf input.calc{border-style:dashed;opacity:.75}
+.goal .soft{margin:10px 0 0}
+.pace>.line{margin-top:18px}
+fieldset[hidden]{display:none}
+.num,.num b,.num small{white-space:nowrap}.num{flex:none}
+#r-foot button{overflow-wrap:normal}
+@media(max-width:350px){#r-foot .gold{padding-inline:12px;font-size:15px}.nums{gap:10px}}

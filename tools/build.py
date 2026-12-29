@@ -1,31 +1,14 @@
 import io,json,sys,logging
 from multiprocessing import Pool
 from fontTools.ttLib import TTFont
-from fontTools import subset
-from fontTools.ttLib.scaleUpem import scale_upem
 logging.disable(50)
 D='/home/claude/dl/ml/';O='/home/claude/app/'
-def sub(path,uni,out,em=640):
-    f=TTFont(path);o=subset.Options();o.hinting=False;o.name_IDs=[0,7];o.glyph_names=False;o.notdef_outline=False;o.drop_tables+=['feat','just','morx','prop','DSIG']
-    s=subset.Subsetter(o);s.populate(unicodes=uni);s.subset(f)
-    if em:scale_upem(f,em)
-    f.flavor='woff2';f.save(out)
+# ملفات رسم المصحف تُنسخ كما هي ولا تُعالج بأي شكل. انظر MUSHAF.md
 def fix(p,d):
     # عيوب في بيانات المصدر، تحقّقنا منها من عرض السطور وعلامات الآيات
     if p in(177,443):
         i={177:10,443:11}[p]; w=d['lines'][i]['words'].pop(); d['lines'][i+1]['words'].insert(0,w)
         assert w['word'] in('وَهُمْ','وَصَدَقَ'),w
-    if p==254:
-        c=None; nx=lambda c,k=1: c if not k else nx(0xfbd3 if c==0xfbb1 else c+1,k-1)
-        for l in d['lines']:
-            for w in l.get('words',[]):
-                n=[len(t) for t in w['qpcV1'].split()]
-                if w['location']=='13:37:8': n=[1,1]; c=0xfb8f
-                if c:
-                    t=[]
-                    for k in n: t.append(''.join(chr(nx(c,j)) for j in range(k))); c=nx(c,k)
-                    w['qpcV1']=' '.join(t)
-        assert c==0xfc16,hex(c)
 def page(p):
     d=json.load(open(f'{D}mushaf/QPC1/page-{p:03}.json'));f=TTFont(f'{D}fonts/QPC1/p{p:03}.woff2')
     fix(p,d)
@@ -48,7 +31,6 @@ def page(p):
     lo,hi=min(used),max(used)
     order=f.getGlyphOrder(); lost=[(hex(c),cm[c]) for c in cm if lo<=c<=hi+3 and c not in used and gs[cm[c]].numberOfContours!=0]
     empty=[hex(c) for c in used if gs[cm[c]].numberOfContours==0]
-    sub(f'{D}fonts/QPC1/p{p:03}.woff2',used,f'{O}f/p{p:03}.woff2')
     return p,L,W,lost,empty
 if __name__=='__main__':
     with Pool(2) as P: R=P.map(page,range(1,605),chunksize=8)
@@ -61,5 +43,3 @@ if __name__=='__main__':
     print('w',sorted(o['w'] for o in out)[::60])
     json.dump(None,open('/dev/null','w'))
     open(O+'data/pages.json','w').write('[\n'+',\n'.join(json.dumps(o,ensure_ascii=False,separators=(',',':')) for o in out)+'\n]\n')
-    u=[0xfb8c,0xfc20,0xfc21,0xfb51,0xfb52,0xfb53,0xfb54,0xfb55,0xfb56,0xfb64,0xfb65,0xfb66,0xfb8a,0xfb8b]+list(range(0xfb8d,0xfbb2))+list(range(0xfbd3,0xfc20))
-    sub(D+'fonts/QPC1/QPC1BSML.ttf',u,O+'f/sura.woff2',1024)
